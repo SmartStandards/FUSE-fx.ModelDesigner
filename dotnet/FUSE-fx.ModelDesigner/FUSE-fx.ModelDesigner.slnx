@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FUSE-fx.ModelDesigner.App/FUSE-fx.ModelDesigner.App.csproj" Id="45d51b7b-a615-43a8-a7a5-bc09f6cb343d" />
+  <Project Path="FUSE-fx.ModelDesigner.WebApi/FUSE-fx.ModelDesigner.WebApi.csproj" />
+</Solution>

@@ -1,0 +1,13 @@
+{
+  "currentVersion": "1.0.0",
+  "currentVersionWithSuffix": "1.0.0",
+  "releaseType": "",
+  "previousVersion": "0.3.3",
+  "changeGrade": "fix",
+  "currentMajor": 1,
+  "currentMinor": 0,
+  "currentPatch": 0,
+  "versionDateInfo": "2026-05-28",
+  "versionTimeInfo": "10:52:23",
+  "versionNotes": "- Moved to .NET 10 (**MVP** state reached!)\n"
+}

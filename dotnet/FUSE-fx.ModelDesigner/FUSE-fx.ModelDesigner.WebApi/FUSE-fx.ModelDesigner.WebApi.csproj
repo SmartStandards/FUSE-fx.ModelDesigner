@@ -1,0 +1,52 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FUSE_fx.ModelDesigner.WebApi</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.8" />
+    <PackageReference Include="UniversalBFF.AspHost" Version="1.0.0" />
+    <PackageReference Include="UShell.FrontendBundle.Mvc" Version="3.2.32.1494" />
+    <PackageReference Include="UShell.PortfolioDescription" Version="4.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Frontend\webapp-files\" />
+  </ItemGroup>
+
+  <Target Name="PreBuild" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Debug'">
+    <ItemGroup>
+      <MyFiles Include="$(ProjectDir)..\..\..\js\schema-editor\build\**\*" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(MyFiles)" DestinationFolder="$(ProjectDir)Frontend\webapp-files\%(RecursiveDir)" />
+  </Target>
+
+  <ItemGroup>
+
+    <EmbeddedResource Include="Frontend\webapp-files\esm\**" />
+    <EmbeddedResource Include="Frontend\webapp-files\*.js" />
+    <EmbeddedResource Include="Frontend\webapp-files\*.png" />
+    <EmbeddedResource Include="Frontend\webapp-files\*.html" />
+
+    <!-- TEMP CONFIG-FILES FROM FRONTEND -->
+    <EmbeddedResource Remove="Frontend\webapp-files\*.json" />
+    <Compile Remove="Frontend\webapp-files\*.json" />
+    <None Remove="Frontend\webapp-files\*.json" />
+    <Compile Remove="Frontend\webapp-files\modules\**" />
+    <Compile Remove="Frontend\webapp-files\portfolio\**" />
+    <EmbeddedResource Remove="Frontend\webapp-files\modules\**" />
+    <EmbeddedResource Remove="Frontend\webapp-files\portfolio\**" />
+    <None Remove="Frontend\webapp-files\modules\**" />
+    <None Remove="Frontend\webapp-files\portfolio\**" />
+    <!-- NOT NEEDED -->
+    <Compile Remove="Frontend\webapp-files\*.LICENSE.txt" />
+    <EmbeddedResource Remove="Frontend\webapp-files\*.LICENSE.txt" />
+    <None Remove="Frontend\webapp-files\*.LICENSE.txt" />
+  </ItemGroup>
+
+</Project>

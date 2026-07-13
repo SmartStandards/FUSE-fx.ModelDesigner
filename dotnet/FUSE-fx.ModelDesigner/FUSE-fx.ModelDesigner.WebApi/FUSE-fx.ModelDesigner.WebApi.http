@@ -1,0 +1,6 @@
+@FUSE_fx.ModelDesigner.WebApi_HostAddress = http://localhost:5008
+
+GET {{FUSE_fx.ModelDesigner.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

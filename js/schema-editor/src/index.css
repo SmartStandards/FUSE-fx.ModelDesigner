@@ -1,0 +1,24 @@
+
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Show the drag handle grip icon only when the row is hovered or being dragged */
+div:hover > .field-drag-handle,
+div[draggable="true"]:active > .field-drag-handle {
+  color: #a1a1aa; /* zinc-400 */
+}
+div:hover > .field-drag-handle:hover {
+  color: #71717a; /* zinc-500 */
+}
