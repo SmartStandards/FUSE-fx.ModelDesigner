@@ -30,6 +30,8 @@
 
     <EmbeddedResource Include="Frontend\webapp-files\esm\**" />
     <EmbeddedResource Include="Frontend\webapp-files\*.js" />
+    <EmbeddedResource Include="Frontend\webapp-files\static\js\*.js" />
+    <EmbeddedResource Include="Frontend\webapp-files\static\css\*.css" />
     <EmbeddedResource Include="Frontend\webapp-files\*.png" />
     <EmbeddedResource Include="Frontend\webapp-files\*.html" />
 
