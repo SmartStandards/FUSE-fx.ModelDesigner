@@ -265,13 +265,27 @@ function generateDefaultBoardState(schema: SchemaRoot): BoardState {
 export function getBoardStateFromSchema(schema: SchemaRoot): BoardState {
   const result: BoardState = new BoardState();
   const boardStateString: string | null = schema.designerData;
-  if (boardStateString && boardStateString != "") {
+  console.log("Schema designerData:", boardStateString);
+  if (boardStateString && boardStateString !== "") {
     const boardState: BoardState = JSON.parse(boardStateString);
-    result.nodes = boardState.nodes;
-    result.edges = boardState.edges;
-    // Re-derive inheritedFieldCount for each node from saved inheritedEntityName.
-    recomputeInheritedFieldCounts(result);
+    if (boardState.edges.length === 0) {
+      console.log(
+        "Loaded board state from schema, but no edges found. Regenerating edges from schema relations.",
+      );
+      const generated = generateDefaultBoardState(schema);
+      result.nodes = generated.nodes;
+      result.edges = generated.edges;
+    } else {
+      console.log("Loaded board state from schema:", boardState);
+      result.nodes = boardState.nodes;
+      result.edges = boardState.edges;
+      // Re-derive inheritedFieldCount for each node from saved inheritedEntityName.
+      recomputeInheritedFieldCounts(result);
+    }
   } else {
+    console.log(
+      "Schema has no designerData. Generating default board state from schema.",
+    );
     const generated = generateDefaultBoardState(schema);
     result.nodes = generated.nodes;
     result.edges = generated.edges;

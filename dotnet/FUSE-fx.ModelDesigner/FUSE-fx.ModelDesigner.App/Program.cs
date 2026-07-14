@@ -15,7 +15,9 @@ namespace SchemaEditor {
       ApplicationConfiguration.Initialize();
 
       string? filePath = args.Length > 0 ? args[0] : null;
-      SchemaEditor.SchemaJsonFilePath = filePath;
+      if (!string.IsNullOrEmpty(filePath)) {
+        SchemaEditor.SchemaJsonFilePath = filePath;
+      }
       SchemaEditor.WebApiBaseUrl = WebApiUrl;
 
       Process? webApiProcess = null;

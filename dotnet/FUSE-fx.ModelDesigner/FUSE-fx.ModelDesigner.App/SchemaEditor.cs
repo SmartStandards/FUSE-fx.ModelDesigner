@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace SchemaEditor {
   internal class SchemaEditor {
-    public static string SchemaJsonFilePath { get; internal set; } = "";
+    public static string SchemaJsonFilePath { get; internal set; } = "F:\\dev\\test\\GeneratedEntities.json";
     public static string SchemaName { get; internal set; } = "PersonManagement";
     public static string WebApiBaseUrl { get; internal set; } = "http://127.0.0.1:5008/";
 
@@ -40,11 +40,15 @@ namespace SchemaEditor {
 
     }
 
-    internal static SchemaRoot LoadSchema() {
+    internal static SchemaRoot LoadSchema(bool mustExist = true) {
       if (string.IsNullOrEmpty(SchemaJsonFilePath) || !File.Exists(SchemaJsonFilePath)) {
-        throw new Exception(
-          "Schema JSON file path is not set or file does not exist."
-        );
+        if (mustExist) {
+          throw new Exception(
+            "Schema JSON file path is not set or file does not exist."
+          );
+        } else {
+          return new SchemaRoot();
+        }
       }
       string jsonData = File.ReadAllText(SchemaJsonFilePath);
       var options = new JsonSerializerOptions {
@@ -65,11 +69,17 @@ namespace SchemaEditor {
       SchemaRoot schemaRoot = ParseEntitiesCode(File.ReadAllText(entitiesFilePath));
       var jsonOptions = new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-      SchemaRoot oldSchemaRoot = LoadSchema();
+      SchemaRoot oldSchemaRoot = LoadSchema(false);
       DesignerData designerData = new DesignerData();
 
       var jsonOptions2 = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-      DesignerData? oldDesignerData = JsonSerializer.Deserialize<DesignerData>(oldSchemaRoot.DesignerData, jsonOptions2);
+      DesignerData? oldDesignerData = null;
+      if (!string.IsNullOrEmpty(oldSchemaRoot.DesignerData)) {
+        try {
+          oldDesignerData = JsonSerializer.Deserialize<DesignerData>(oldSchemaRoot.DesignerData, jsonOptions2);
+        } catch (Exception) {
+        }
+      }
       if (oldDesignerData != null) {
         foreach (NodeData oldNode in oldDesignerData.Nodes) {
           EntitySchema? foundEntitySchemaNew = schemaRoot.Entities.FirstOrDefault(e => e.Name == oldNode.EntitySchema.Name);
