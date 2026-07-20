@@ -1,6 +1,6 @@
 ﻿using UShell;
 
-namespace FUSE_fx.ModelDesigner.WebApi {
+namespace SchemaEditor {
   public class PortfolioService : IPortfolioService {
     public ModuleDescription GetModuleDescription(string moduleScopingKey) {
       throw new NotImplementedException();

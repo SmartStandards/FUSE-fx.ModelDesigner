@@ -1,116 +1,76 @@
-using System.Diagnostics;
-using System.Net;
+using Logging.SmartStandards;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
 
 namespace SchemaEditor {
-  internal static class Program {
-    private const string WebApiUrl = "http://127.0.0.1:5008/";
 
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
+  public static partial class Program {
+
+    internal static WebViewAspNetCoreAdapter _AspApplication;
+    internal static Form1 _MainWndow;
+
+    static partial void OnConfigureServices(
+      IServiceCollection services,
+      IConfiguration config
+    );
+
+    static partial void OnRunApplication(
+      WebApplication app,
+      IConfiguration config,
+      IServiceProvider services,
+      IWebHostEnvironment environment,
+      IHostApplicationLifetime lifetime
+    );
+
     [STAThread]
-    static void Main(string[] args) {
-      // To customize application configuration such as set high DPI settings or default font,
-      // see https://aka.ms/applicationconfiguration.
-      ApplicationConfiguration.Initialize();
+    public static void Main() {
 
-      string? filePath = args.Length > 0 ? args[0] : null;
-      if (!string.IsNullOrEmpty(filePath)) {
-        SchemaEditor.SchemaJsonFilePath = filePath;
-      }
-      SchemaEditor.WebApiBaseUrl = WebApiUrl;
-
-      Process? webApiProcess = null;
+      Application.SetHighDpiMode(HighDpiMode.SystemAware);
+      Application.EnableVisualStyles();
+      Application.SetCompatibleTextRenderingDefault(false);
 
       try {
-        webApiProcess = StartWebApiProcess();
-        WaitForWebApi();
 
-        Application.Run(new Form1());
-      } catch (Exception ex) {
-        MessageBox.Show(ex.Message, "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-      } finally {
-        StopWebApiProcess(webApiProcess);
+        _AspApplication = new WebViewAspNetCoreAdapter(
+          Assembly.GetExecutingAssembly(),
+          (s, c) => {
+            OnConfigureServices(s, c);
+            //HACK: We need to add NewtonsoftJson support for WebView2's JSON serialization,
+            //because System.Text.Json has a BUG causing exceptions like this:
+            //  ThrowInvalidOperationException_PipeWriterDoesNotImplementUnflushedBytes(PipeWriter pipeWriter)
+            // see: https://github.com/dotnet/runtime/issues/108075?utm_source=chatgpt.com
+            s.AddControllers().AddNewtonsoftJson();
+          },
+          (a,c,s,e,l) => OnRunApplication(a,c,s,e,l)
+        );
+
+        _MainWndow = new Form1();
+
+         Application.Run(_MainWndow);
+
+      }
+      finally {
+
+        if(_MainWndow != null) _MainWndow.Dispose();
+
+        if(_AspApplication != null) _AspApplication.Dispose();
+
       }
 
     }
 
-    private static Process StartWebApiProcess() {
-      string webApiExecutablePath = ResolveWebApiExecutablePath();
-
-      ProcessStartInfo startInfo = new() {
-        FileName = webApiExecutablePath,
-        WorkingDirectory = Path.GetDirectoryName(webApiExecutablePath)!,
-        UseShellExecute = false,
-        CreateNoWindow = true
-      };
-
-      startInfo.Environment["ASPNETCORE_URLS"] = WebApiUrl.TrimEnd('/');
-
-      return Process.Start(startInfo)
-        ?? throw new InvalidOperationException("The WebApi process could not be started.");
-    }
-
-    private static void WaitForWebApi() {
-      using HttpClient client = new() {
-        Timeout = TimeSpan.FromSeconds(1)
-      };
-
-      DateTime timeoutAt = DateTime.UtcNow.AddSeconds(15);
-
-      while (DateTime.UtcNow < timeoutAt) {
-        try {
-          using HttpResponseMessage response = client.GetAsync(WebApiUrl).GetAwaiter().GetResult();
-          if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound) {
-            return;
-          }
-        } catch {
-        }
-
-        Thread.Sleep(250);
-      }
-
-      throw new TimeoutException($"The WebApi did not become ready at {WebApiUrl}.");
-    }
-
-    private static void StopWebApiProcess(Process? webApiProcess) {
-      if (webApiProcess == null || webApiProcess.HasExited) {
-        return;
-      }
-
-      try {
-        webApiProcess.Kill(true);
-        webApiProcess.WaitForExit(5000);
-      } catch {
-      }
-    }
-
-    private static string ResolveWebApiExecutablePath() {
-      DirectoryInfo? baseDirectory = new DirectoryInfo(AppContext.BaseDirectory);
-      string configurationName = baseDirectory.Parent?.Name
-        ?? throw new InvalidOperationException("The current build configuration could not be determined.");
-
-      DirectoryInfo? appProjectDirectory = baseDirectory.Parent?.Parent?.Parent;
-      DirectoryInfo? solutionDirectory = appProjectDirectory?.Parent;
-
-      if (solutionDirectory == null) {
-        throw new InvalidOperationException("The solution directory could not be determined.");
-      }
-
-      string webApiExecutablePath = Path.Combine(
-        solutionDirectory.FullName,
-        "FUSE-fx.ModelDesigner.WebApi",
-        "bin",
-        configurationName,
-        "net10.0",
-        "FUSE-fx.ModelDesigner.WebApi.exe"
-      );
-
-      if (!File.Exists(webApiExecutablePath)) {
-        throw new FileNotFoundException("The WebApi executable was not found.", webApiExecutablePath);
-      }
-
-      return webApiExecutablePath;
-    }
   }
+
 }

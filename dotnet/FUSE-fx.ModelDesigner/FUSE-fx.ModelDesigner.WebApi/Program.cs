@@ -2,9 +2,50 @@
 using Microsoft.AspNetCore;
 using UniversalBFF.AspSupport;
 
-namespace FUSE_fx.ModelDesigner.WebApi {
+namespace SchemaEditor {
   public partial class Program {
+
+    static partial void OnConfigureServices(
+      IServiceCollection services,
+      IConfiguration config
+    );
+
+    static partial void OnRunApplication(
+      WebApplication app,
+      IConfiguration config,
+      IServiceProvider services,
+      IWebHostEnvironment environment,
+      IHostApplicationLifetime lifetime
+    );
+
     public static void Main(string[] args) {
+
+      string explicitLaunchProfile = null;
+
+      WebApplicationBuilder builder;
+      // :IHostApplicationBuilder
+
+
+      builder = WebApplication.CreateBuilder(args);
+
+      IWebHostBuilder webHostBuilder = builder.WebHost;         
+
+      IWebHostEnvironment webHostEnvironment = builder.Environment;     
+
+      IConfiguration config = builder.Configuration;
+
+      OnConfigureServices(builder.Services, config);
+
+      WebApplication app = builder.Build();     
+     
+      app.UseDefaultFiles();
+
+      OnRunApplication(app, config, app.Services, app.Environment, app.Lifetime);
+
+      app.Run();
+    }
+
+    public static void Main2(string[] args) {
       WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
       IConfiguration config = builder.Configuration;

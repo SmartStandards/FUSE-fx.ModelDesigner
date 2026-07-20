@@ -12,29 +12,29 @@ namespace SchemaEditor {
       UpdateSchemaJsonFilePathDisplay();
 
       WebView2 myWebView = webView;
-      myWebView.Source = new Uri(SchemaEditor.WebApiBaseUrl, UriKind.Absolute);
-      myWebView.CoreWebView2InitializationCompleted += (s, e) => {
-        if (e.IsSuccess) {
-          myWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-          webView.CoreWebView2.PostWebMessageAsString(
-            JsonSerializer.Serialize(
-              new JsMessage() { action = "setSchemaName", dataJson = SchemaEditor.SchemaName }
-            )
-          );
-        }
-      };      
+      //myWebView.Source = new Uri(SchemaEditor.WebApiBaseUrl, UriKind.Absolute);
+      //myWebView.CoreWebView2InitializationCompleted += (s, e) => {
+      //  if (e.IsSuccess) {
+      //    myWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+      //    webView.CoreWebView2.PostWebMessageAsString(
+      //      JsonSerializer.Serialize(
+      //        new JsMessage() { action = "setSchemaName", dataJson = SchemaEditor.SchemaName }
+      //      )
+      //    );
+      //  }
+      //};
     }
 
     private void UpdateSchemaJsonFilePathDisplay() {
-      toolStripLabelFilePath.Text = string.IsNullOrWhiteSpace(SchemaEditor.SchemaJsonFilePath)
+      toolStripLabelFilePath.Text = string.IsNullOrWhiteSpace(SchemaEditorService.SchemaJsonFilePath)
         ? "No schema selected"
-        : SchemaEditor.SchemaJsonFilePath;
+        : SchemaEditorService.SchemaJsonFilePath;
     }
 
     private void toolStripButtonSelectSchemaFolder_Click(object sender, EventArgs e) {
       using FolderBrowserDialog folderBrowserDialog = new();
 
-      string? currentSchemaDirectory = Path.GetDirectoryName(SchemaEditor.SchemaJsonFilePath);
+      string? currentSchemaDirectory = Path.GetDirectoryName(SchemaEditorService.SchemaJsonFilePath);
       if (!string.IsNullOrWhiteSpace(currentSchemaDirectory) && Directory.Exists(currentSchemaDirectory)) {
         folderBrowserDialog.InitialDirectory = currentSchemaDirectory;
       }
@@ -43,12 +43,12 @@ namespace SchemaEditor {
         return;
       }
 
-      string fileName = Path.GetFileName(SchemaEditor.SchemaJsonFilePath);
+      string fileName = Path.GetFileName(SchemaEditorService.SchemaJsonFilePath);
       if (string.IsNullOrWhiteSpace(fileName)) {
-        fileName = $"{SchemaEditor.SchemaName}.json";
+        fileName = $"{SchemaEditorService.SchemaName}.json";
       }
 
-      SchemaEditor.SchemaJsonFilePath = Path.Combine(folderBrowserDialog.SelectedPath, fileName);
+      SchemaEditorService.SchemaJsonFilePath = Path.Combine(folderBrowserDialog.SelectedPath, fileName);
       UpdateSchemaJsonFilePathDisplay();
     }
 
@@ -68,7 +68,7 @@ namespace SchemaEditor {
           MessageBox.Show($"Alert from JavaScript: {data.dataJson}");
           break;
         case "save":
-          SchemaEditor.SaveSchema(data.dataJson);
+          SchemaEditorService.SaveSchema(data.dataJson);
           break;
         default:
           MessageBox.Show($"Unknown action: {data.action}");
@@ -77,7 +77,7 @@ namespace SchemaEditor {
     }
 
     private void toolStripButtonLoadSchema_Click(object sender, EventArgs e) {
-      string schemaJson = SchemaEditor.LoadSchemaJson();
+      string schemaJson = SchemaEditorService.LoadSchemaJson();
       webView.CoreWebView2.PostWebMessageAsString(schemaJson);
       //webView.CoreWebView2.PostWebMessageAsString(
       //  JsonSerializer.Serialize(
@@ -87,11 +87,11 @@ namespace SchemaEditor {
     }
 
     private void toolStripButtonCodeToJson_Click(object sender, EventArgs e) {
-      SchemaEditor.GenerateCodeFromJson();
+      SchemaEditorService.GenerateCodeFromJson();
     }
 
     private void toolStripButtonCode2Json_Click(object sender, EventArgs e) {
-      SchemaEditor.GenerateJsonFromCode();
+      SchemaEditorService.GenerateJsonFromCode();
     }
 
     // -------------------------------------------------------------------------
@@ -151,6 +151,10 @@ namespace SchemaEditor {
       private static readonly Color Bg = Color.FromArgb(37, 37, 38);
       public override Color ToolStripBorder => Bg;
       public override Color MenuBorder => Bg;
+    }
+
+    private void Form1_Load(object sender, EventArgs e) {
+      Program._AspApplication.Attach(webView);
     }
   }
 }
