@@ -13,16 +13,16 @@ namespace SchemaEditor {
 
       WebView2 myWebView = webView;
       //myWebView.Source = new Uri(SchemaEditor.WebApiBaseUrl, UriKind.Absolute);
-      //myWebView.CoreWebView2InitializationCompleted += (s, e) => {
-      //  if (e.IsSuccess) {
-      //    myWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-      //    webView.CoreWebView2.PostWebMessageAsString(
-      //      JsonSerializer.Serialize(
-      //        new JsMessage() { action = "setSchemaName", dataJson = SchemaEditor.SchemaName }
-      //      )
-      //    );
-      //  }
-      //};
+      myWebView.CoreWebView2InitializationCompleted += (s, e) => {
+        if (e.IsSuccess) {
+          myWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+          //webView.CoreWebView2.PostWebMessageAsString(
+          //  JsonSerializer.Serialize(
+          //    new JsMessage() { action = "setSchemaName", dataJson = SchemaEditor.SchemaName }
+          //  )
+          //);
+        }
+      };
     }
 
     private void UpdateSchemaJsonFilePathDisplay() {

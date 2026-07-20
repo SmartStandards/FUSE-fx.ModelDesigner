@@ -17,6 +17,8 @@ function getFieldTypeIcon(type: string, size: number) {
   const style: React.CSSProperties = { width: s, height: s, flexShrink: 0 };
   switch (type) {
     case "Date":
+    case "DateTimeOffset":
+    case "TimeSpan":
       return (
         <svg
           viewBox="0 0 12 12"
@@ -34,6 +36,8 @@ function getFieldTypeIcon(type: string, size: number) {
           <circle cx="8.5" cy="8" r="0.9" fill="currentColor" stroke="none" />
         </svg>
       );
+    case "Byte":
+    case "Int16":
     case "int":
     case "Int32":
     case "Int64":
@@ -51,6 +55,8 @@ function getFieldTypeIcon(type: string, size: number) {
           <line x1="1.5" y1="7.5" x2="9.5" y2="7.5" />
         </svg>
       );
+    case "Single":
+    case "Double":
     case "Decimal":
       return (
         <svg
@@ -63,6 +69,22 @@ function getFieldTypeIcon(type: string, size: number) {
           <line x1="1" y1="11" x2="5" y2="1" />
           <circle cx="9.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
           <circle cx="12.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "Byte[]":
+      return (
+        <svg
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          style={style}
+        >
+          <rect x="1" y="1" width="10" height="10" rx="1" />
+          <line x1="1" y1="4.3" x2="11" y2="4.3" />
+          <line x1="1" y1="7.6" x2="11" y2="7.6" />
+          <line x1="4.3" y1="1" x2="4.3" y2="11" />
+          <line x1="7.6" y1="1" x2="7.6" y2="11" />
         </svg>
       );
     case "Boolean":

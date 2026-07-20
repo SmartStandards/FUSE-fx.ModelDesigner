@@ -10,7 +10,8 @@ using System.Threading.Tasks;
 namespace SchemaEditor {
   internal class SchemaEditorService {
     public static string SchemaJsonFilePath { get; internal set; } = "C:\\git\\OUT-Products\\DocumentTrackingSystem\\dotnet\\src\\DocumentTrackingSystem\\Dms\\Tracking\\Persistence\\V2\\schema.json";
-    public static string SchemaName { get; internal set; } = "Dms.Tracking.Persistence";
+    public static string SchemaName { get; internal set; } = "MySchema";
+    public static string SchemaNamespace { get; internal set; } = "MySchema.Persistence";
     public static string WebApiBaseUrl { get; internal set; } = "http://127.0.0.1:5008/";
 
     public static void SaveSchema(string schemaData) {

@@ -144,13 +144,20 @@ const FieldForm: React.FC<{
                 }
               >
                 <option value="String">String</option>
-                <option value="Date">Date</option>
+                <option value="Boolean">Boolean</option>
+                <option value="Byte">Byte</option>
+                <option value="Int16">Int16</option>
                 <option value="int">Int</option>
                 <option value="Int32">Int32</option>
                 <option value="Int64">Int64</option>
-                <option value="Boolean">Boolean</option>
+                <option value="Single">Single</option>
+                <option value="Double">Double</option>
                 <option value="Decimal">Decimal</option>
                 <option value="Guid">Guid</option>
+                <option value="Date">Date</option>
+                <option value="DateTimeOffset">DateTimeOffset</option>
+                <option value="TimeSpan">TimeSpan</option>
+                <option value="Byte[]">Byte[] (Binary)</option>
               </SelectField>
             </FormField>
 
