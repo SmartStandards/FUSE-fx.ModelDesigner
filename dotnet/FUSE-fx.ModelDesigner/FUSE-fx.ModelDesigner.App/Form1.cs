@@ -26,15 +26,15 @@ namespace SchemaEditor {
     }
 
     private void UpdateSchemaJsonFilePathDisplay() {
-      toolStripLabelFilePath.Text = string.IsNullOrWhiteSpace(SchemaEditorService.SchemaJsonFilePath)
+      toolStripLabelFilePath.Text = string.IsNullOrWhiteSpace(SchemaEditorService.GetSchemaJsonFilePath())
         ? "No schema selected"
-        : SchemaEditorService.SchemaJsonFilePath;
+        : SchemaEditorService.GetSchemaJsonFilePath();
     }
 
     private void toolStripButtonSelectSchemaFolder_Click(object sender, EventArgs e) {
       using FolderBrowserDialog folderBrowserDialog = new();
 
-      string? currentSchemaDirectory = Path.GetDirectoryName(SchemaEditorService.SchemaJsonFilePath);
+      string? currentSchemaDirectory = SchemaEditorService.SchemaJsonDirectory;
       if (!string.IsNullOrWhiteSpace(currentSchemaDirectory) && Directory.Exists(currentSchemaDirectory)) {
         folderBrowserDialog.InitialDirectory = currentSchemaDirectory;
       }
@@ -43,12 +43,7 @@ namespace SchemaEditor {
         return;
       }
 
-      string fileName = Path.GetFileName(SchemaEditorService.SchemaJsonFilePath);
-      if (string.IsNullOrWhiteSpace(fileName)) {
-        fileName = $"{SchemaEditorService.SchemaName}.json";
-      }
-
-      SchemaEditorService.SchemaJsonFilePath = Path.Combine(folderBrowserDialog.SelectedPath, fileName);
+      SchemaEditorService.SchemaJsonDirectory = folderBrowserDialog.SelectedPath;
       UpdateSchemaJsonFilePathDisplay();
     }
 

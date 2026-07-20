@@ -9,10 +9,52 @@ using System.Threading.Tasks;
 
 namespace SchemaEditor {
   internal class SchemaEditorService {
-    public static string SchemaJsonFilePath { get; internal set; } = "C:\\git\\OUT-Products\\DocumentTrackingSystem\\dotnet\\src\\DocumentTrackingSystem\\Dms\\Tracking\\Persistence\\V2\\schema.json";
+    public static string SchemaJsonDirectory { get; internal set; } = "F:\\dev\\test";
     public static string SchemaName { get; internal set; } = "MySchema";
     public static string SchemaNamespace { get; internal set; } = "MySchema.Persistence";
     public static string WebApiBaseUrl { get; internal set; } = "http://127.0.0.1:5008/";
+
+    static SchemaEditorService() {
+      LoadGenerationSettings();
+    }
+
+    private static void LoadGenerationSettings() {
+      string settingsFilePath = Path.Combine(AppContext.BaseDirectory, "GenerationSettings.json");
+      if (!File.Exists(settingsFilePath)) {
+        return;
+      }
+
+      var options = new JsonSerializerOptions {
+        PropertyNameCaseInsensitive = true
+      };
+
+      try {
+        GenerationSettings? generationSettings = JsonSerializer.Deserialize<GenerationSettings>(
+          File.ReadAllText(settingsFilePath), options
+        );
+
+        if (!string.IsNullOrWhiteSpace(generationSettings?.SchemaJsonDirectory)) {
+          SchemaJsonDirectory = generationSettings.SchemaJsonDirectory;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.SchemaName)) {
+          SchemaName = generationSettings.SchemaName;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.SchemaNamespace)) {
+          SchemaNamespace = generationSettings.SchemaNamespace;
+        }
+      } catch (JsonException) {
+      }
+    }
+
+    private sealed class GenerationSettings {
+      public string? SchemaJsonDirectory { get; set; }
+      public string? SchemaName { get; set; }
+      public string? SchemaNamespace { get; set; }
+    }
+
+    internal static string GetSchemaJsonFilePath() {
+      return Path.Combine(SchemaJsonDirectory, $"{SchemaName}.json");
+    }
 
     public static void SaveSchema(string schemaData) {
 
@@ -27,22 +69,24 @@ namespace SchemaEditor {
         throw new Exception("Failed to deserialize schema data.");
       }
 
-      File.WriteAllText(SchemaJsonFilePath, schemaData);
+      File.WriteAllText(GetSchemaJsonFilePath(), schemaData);
 
     }
     internal static string LoadSchemaJson() {
-      if (string.IsNullOrEmpty(SchemaJsonFilePath) || !File.Exists(SchemaJsonFilePath)) {
+      string schemaJsonFilePath = GetSchemaJsonFilePath();
+      if (string.IsNullOrEmpty(schemaJsonFilePath) || !File.Exists(schemaJsonFilePath)) {
         throw new Exception(
           "Schema JSON file path is not set or file does not exist."
         );
       }
-      string jsonData = File.ReadAllText(SchemaJsonFilePath);
+      string jsonData = File.ReadAllText(schemaJsonFilePath);
       return jsonData;
 
     }
 
     internal static SchemaRoot LoadSchema(bool mustExist = true) {
-      if (string.IsNullOrEmpty(SchemaJsonFilePath) || !File.Exists(SchemaJsonFilePath)) {
+      string schemaJsonFilePath = GetSchemaJsonFilePath();
+      if (string.IsNullOrEmpty(schemaJsonFilePath) || !File.Exists(schemaJsonFilePath)) {
         if (mustExist) {
           throw new Exception(
             "Schema JSON file path is not set or file does not exist."
@@ -51,7 +95,7 @@ namespace SchemaEditor {
           return new SchemaRoot();
         }
       }
-      string jsonData = File.ReadAllText(SchemaJsonFilePath);
+      string jsonData = File.ReadAllText(schemaJsonFilePath);
       var options = new JsonSerializerOptions {
         PropertyNameCaseInsensitive = true
       };
@@ -62,7 +106,7 @@ namespace SchemaEditor {
     }
 
     internal static void GenerateJsonFromCode() {
-      string outputDir = Path.GetDirectoryName(SchemaJsonFilePath) ?? "";
+      string outputDir = SchemaJsonDirectory;
       string entitiesFilePath = Path.Combine(outputDir, "GeneratedEntities.cs");
       if (!File.Exists(entitiesFilePath))
         throw new Exception($"GeneratedEntities.cs not found at {entitiesFilePath}");
@@ -96,7 +140,7 @@ namespace SchemaEditor {
         }
       }
       schemaRoot.DesignerData = JsonSerializer.Serialize(designerData, jsonOptions);
-      File.WriteAllText(SchemaJsonFilePath, JsonSerializer.Serialize(schemaRoot, jsonOptions));
+      File.WriteAllText(GetSchemaJsonFilePath(), JsonSerializer.Serialize(schemaRoot, jsonOptions));
     }
 
     private static SchemaRoot ParseEntitiesCode(string code) {
@@ -221,8 +265,8 @@ namespace SchemaEditor {
     }
 
     private static void GenerateFuseDatasore(SchemaRoot schemaRoot) {
-      string contextName = Path.GetFileNameWithoutExtension(SchemaJsonFilePath);
-      string outputDir = Path.GetDirectoryName(SchemaJsonFilePath) ?? "";
+      string contextName = SchemaName;
+      string outputDir = SchemaJsonDirectory;
 
       string interfaceCode = GenerateFuseDatastoreInterfaceCode(schemaRoot, contextName);
       File.WriteAllText(Path.Combine(outputDir, $"I{contextName}DataStore.cs"), interfaceCode);
@@ -245,11 +289,11 @@ namespace SchemaEditor {
     }
 
     private static string GetEntitiesNamespace() {
-      return SchemaName;
+      return SchemaNamespace;
     }
 
     private static string GetDbContextNamespace() {
-      return SchemaName;
+      return SchemaNamespace;
     }
 
     private static string GenerateFuseDatastoreInterfaceCode(SchemaRoot schemaRoot, string contextName) {
@@ -259,7 +303,7 @@ namespace SchemaEditor {
       sb.AppendLine($"using {GetEntitiesNamespace()};");
       sb.AppendLine("using System.Data.Fuse;");
       sb.AppendLine();
-      sb.AppendLine($"namespace {contextName} {{");
+      sb.AppendLine($"namespace {SchemaNamespace} {{");
       sb.AppendLine($"  public interface I{contextName}DataStore {{");
 
       foreach (var entity in schemaRoot.Entities) {
@@ -285,7 +329,7 @@ namespace SchemaEditor {
       sb.AppendLine("using System.Data.Fuse.Ef;");
       sb.AppendLine("using System.Data.Fuse.Ef.InstanceManagement;");
       sb.AppendLine();
-      sb.AppendLine($"namespace {contextName} {{");
+      sb.AppendLine($"namespace {SchemaNamespace} {{");
       sb.AppendLine($"  public class {contextName}EfDataStore");
       sb.AppendLine($"    : EfDataStore<{contextName}DbContext>, I{contextName}DataStore {{");
       sb.AppendLine();
@@ -307,10 +351,10 @@ namespace SchemaEditor {
     }
 
     private static void GenerateDbContext(SchemaRoot schemaRoot) {
-      string contextName = Path.GetFileNameWithoutExtension(SchemaJsonFilePath);
+      string contextName = SchemaName;
       string dbContextCode = GenerateDbContextCsCode(schemaRoot, contextName);
       string outputPath = Path.Combine(
-        Path.GetDirectoryName(SchemaJsonFilePath) ?? "",
+        SchemaJsonDirectory,
         $"{contextName}DbContext.cs"
       );
       File.WriteAllText(outputPath, dbContextCode);
@@ -319,7 +363,7 @@ namespace SchemaEditor {
     private static void GenerateEntities(SchemaRoot schemaRoot) {
       string entitiesCsCode = GenerateEntitesCsCode(schemaRoot);
       string outputPath = Path.Combine(
-        Path.GetDirectoryName(SchemaJsonFilePath) ?? "",
+        SchemaJsonDirectory,
         "GeneratedEntities.cs"
       );
       File.WriteAllText(outputPath, entitiesCsCode);
@@ -327,10 +371,10 @@ namespace SchemaEditor {
 
     internal static void GenerateDbContextFromJson() {
       SchemaRoot schemaRoot = LoadSchema();
-      string contextName = Path.GetFileNameWithoutExtension(SchemaJsonFilePath);
+      string contextName = SchemaName;
       string dbContextCode = GenerateDbContextCsCode(schemaRoot, contextName);
       string outputPath = Path.Combine(
-        Path.GetDirectoryName(SchemaJsonFilePath) ?? "",
+        SchemaJsonDirectory,
         $"{contextName}DbContext.cs"
       );
       File.WriteAllText(outputPath, dbContextCode);
