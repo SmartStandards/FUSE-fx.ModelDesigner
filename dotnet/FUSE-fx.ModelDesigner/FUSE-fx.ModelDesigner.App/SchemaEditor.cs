@@ -10,8 +10,17 @@ using System.Threading.Tasks;
 namespace SchemaEditor {
   internal class SchemaEditorService {
     public static string SchemaJsonDirectory { get; internal set; } = "F:\\dev\\test";
+    public static string EntitiesDirectory { get; internal set; } = string.Empty;
+    public static string DbContextDirectory { get; internal set; } = string.Empty;
+    public static string DomainObjectsDirectory { get; internal set; } = string.Empty;
+    public static string EfDatastoreDirectory { get; internal set; } = string.Empty;
+    public static string InterfaceDataStoreDirectory { get; internal set; } = string.Empty;
     public static string SchemaName { get; internal set; } = "MySchema";
-    public static string SchemaNamespace { get; internal set; } = "MySchema.Persistence";
+    public static string EntitiesNamespace { get; internal set; } = "MySchema.PersistenceE";
+    public static string DbContextNamespace { get; internal set; } = "MySchema.PersistenceD";
+    public static string EfDatastoreNamespace { get; internal set; } = "MySchema.PersistenceEfD";
+    public static string DomainObjectsNamespace { get; internal set; } = "MySchema.PersistenceDo";
+    public static string InterfaceDataStoreNamespace { get; internal set; } = "MySchema.PersistenceI";
     public static string WebApiBaseUrl { get; internal set; } = "http://127.0.0.1:5008/";
 
     static SchemaEditorService() {
@@ -36,11 +45,38 @@ namespace SchemaEditor {
         if (!string.IsNullOrWhiteSpace(generationSettings?.SchemaJsonDirectory)) {
           SchemaJsonDirectory = generationSettings.SchemaJsonDirectory;
         }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.EntitiesDirectory)) {
+          EntitiesDirectory = generationSettings.EntitiesDirectory;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.DbContextDirectory)) {
+          DbContextDirectory = generationSettings.DbContextDirectory;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.DomainObjectsDirectory)) {
+          DomainObjectsDirectory = generationSettings.DomainObjectsDirectory;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.EfDatastoreDirectory)) {
+          EfDatastoreDirectory = generationSettings.EfDatastoreDirectory;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.InterfaceDataStoreDirectory)) {
+          InterfaceDataStoreDirectory = generationSettings.InterfaceDataStoreDirectory;
+        }
         if (!string.IsNullOrWhiteSpace(generationSettings?.SchemaName)) {
           SchemaName = generationSettings.SchemaName;
         }
-        if (!string.IsNullOrWhiteSpace(generationSettings?.SchemaNamespace)) {
-          SchemaNamespace = generationSettings.SchemaNamespace;
+        if (!string.IsNullOrWhiteSpace(generationSettings?.EntitiesNamespace)) {
+          EntitiesNamespace = generationSettings.EntitiesNamespace;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.DbContextNamespace)) {
+          DbContextNamespace = generationSettings.DbContextNamespace;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.EfDatastoreNamespace)) {
+          EfDatastoreNamespace = generationSettings.EfDatastoreNamespace;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.DomainObjectsNamespace)) {
+          DomainObjectsNamespace = generationSettings.DomainObjectsNamespace;
+        }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.InterfaceDataStoreNamespace)) {
+          InterfaceDataStoreNamespace = generationSettings.InterfaceDataStoreNamespace;
         }
       } catch (JsonException) {
       }
@@ -48,12 +84,33 @@ namespace SchemaEditor {
 
     private sealed class GenerationSettings {
       public string? SchemaJsonDirectory { get; set; }
+      public string? EntitiesDirectory { get; set; }
+      public string? DbContextDirectory { get; set; }
+      public string? DomainObjectsDirectory { get; set; }
+      public string? EfDatastoreDirectory { get; set; }
+      public string? InterfaceDataStoreDirectory { get; set; }
       public string? SchemaName { get; set; }
-      public string? SchemaNamespace { get; set; }
+      public string? EntitiesNamespace { get; set; }
+      public string? DbContextNamespace { get; set; }
+      public string? EfDatastoreNamespace { get; set; }
+      public string? DomainObjectsNamespace { get; set; }
+      public string? InterfaceDataStoreNamespace { get; set; }
     }
 
     internal static string GetSchemaJsonFilePath() {
       return Path.Combine(SchemaJsonDirectory, $"{SchemaName}.json");
+    }
+
+    private static string GetOutputDirectory(string? configuredDirectory) {
+      return string.IsNullOrWhiteSpace(configuredDirectory)
+        ? SchemaJsonDirectory
+        : configuredDirectory;
+    }
+
+    private static string GetOutputPath(string? configuredDirectory, string fileName) {
+      string outputDirectory = GetOutputDirectory(configuredDirectory);
+      Directory.CreateDirectory(outputDirectory);
+      return Path.Combine(outputDirectory, fileName);
     }
 
     public static void SaveSchema(string schemaData) {
@@ -106,8 +163,7 @@ namespace SchemaEditor {
     }
 
     internal static void GenerateJsonFromCode() {
-      string outputDir = SchemaJsonDirectory;
-      string entitiesFilePath = Path.Combine(outputDir, "GeneratedEntities.cs");
+      string entitiesFilePath = GetOutputPath(EntitiesDirectory, "GeneratedEntities.cs");
       if (!File.Exists(entitiesFilePath))
         throw new Exception($"GeneratedEntities.cs not found at {entitiesFilePath}");
 
@@ -266,13 +322,12 @@ namespace SchemaEditor {
 
     private static void GenerateFuseDatasore(SchemaRoot schemaRoot) {
       string contextName = SchemaName;
-      string outputDir = SchemaJsonDirectory;
 
       string interfaceCode = GenerateFuseDatastoreInterfaceCode(schemaRoot, contextName);
-      File.WriteAllText(Path.Combine(outputDir, $"I{contextName}DataStore.cs"), interfaceCode);
+      File.WriteAllText(GetOutputPath(InterfaceDataStoreDirectory, $"I{contextName}DataStore.cs"), interfaceCode);
 
       string implementationCode = GenerateFuseDatastoreImplementationCode(schemaRoot, contextName);
-      File.WriteAllText(Path.Combine(outputDir, $"{contextName}EfDataStore.cs"), implementationCode);
+      File.WriteAllText(GetOutputPath(EfDatastoreDirectory, $"{contextName}EfDataStore.cs"), implementationCode);
     }
 
     private static string ResolvePkType(EntitySchema entity) {
@@ -289,20 +344,23 @@ namespace SchemaEditor {
     }
 
     private static string GetEntitiesNamespace() {
-      return SchemaNamespace;
+      return EntitiesNamespace;
     }
 
     private static string GetDbContextNamespace() {
-      return SchemaNamespace;
+      return DbContextNamespace;
+    }
+
+    private static string GetEfDatastoreNamespace() {
+      return EfDatastoreNamespace;
     }
 
     private static string GetDomainObjectsNamespace() {
-      const string persistenceSuffix = ".Persistence";
-      if (SchemaNamespace.EndsWith(persistenceSuffix, StringComparison.Ordinal)) {
-        return SchemaNamespace[..^persistenceSuffix.Length];
-      }
+      return DomainObjectsNamespace;
+    }
 
-      return $"{SchemaNamespace}.DomainObjects";
+    private static string GetInterfaceDataStoreNamespace() {
+      return InterfaceDataStoreNamespace;
     }
 
     private static string GetDomainObjectName(string entityName) {
@@ -380,7 +438,7 @@ namespace SchemaEditor {
       sb.AppendLine($"using {GetEntitiesNamespace()};");
       sb.AppendLine("using System.Data.Fuse;");
       sb.AppendLine();
-      sb.AppendLine($"namespace {SchemaNamespace} {{");
+      sb.AppendLine($"namespace {GetInterfaceDataStoreNamespace()} {{");
       sb.AppendLine($"  public interface I{contextName}DataStore {{");
 
       foreach (var entity in schemaRoot.Entities) {
@@ -402,11 +460,15 @@ namespace SchemaEditor {
       if (GetDbContextNamespace() != GetEntitiesNamespace()) {
         sb.AppendLine($"using {GetDbContextNamespace()};");
       }
+      if (GetInterfaceDataStoreNamespace() != GetEntitiesNamespace() &&
+          GetInterfaceDataStoreNamespace() != GetDbContextNamespace()) {
+        sb.AppendLine($"using {GetInterfaceDataStoreNamespace()};");
+      }
       sb.AppendLine("using System.Data.Fuse;");
       sb.AppendLine("using System.Data.Fuse.Ef;");
       sb.AppendLine("using System.Data.Fuse.Ef.InstanceManagement;");
       sb.AppendLine();
-      sb.AppendLine($"namespace {SchemaNamespace} {{");
+      sb.AppendLine($"namespace {GetEfDatastoreNamespace()} {{");
       sb.AppendLine($"  public class {contextName}EfDataStore");
       sb.AppendLine($"    : EfDataStore<{contextName}DbContext>, I{contextName}DataStore {{");
       sb.AppendLine();
@@ -430,25 +492,16 @@ namespace SchemaEditor {
     private static void GenerateDbContext(SchemaRoot schemaRoot) {
       string contextName = SchemaName;
       string dbContextCode = GenerateDbContextCsCode(schemaRoot, contextName);
-      string outputPath = Path.Combine(
-        SchemaJsonDirectory,
-        $"{contextName}DbContext.cs"
-      );
+      string outputPath = GetOutputPath(DbContextDirectory, $"{contextName}DbContext.cs");
       File.WriteAllText(outputPath, dbContextCode);
     }
 
     private static void GenerateEntities(SchemaRoot schemaRoot) {
       string entitiesCsCode = GenerateEntitesCsCode(schemaRoot);
-      string entitiesOutputPath = Path.Combine(
-        SchemaJsonDirectory,
-        "GeneratedEntities.cs"
-      );
+      string entitiesOutputPath = GetOutputPath(EntitiesDirectory, "GeneratedEntities.cs");
       File.WriteAllText(entitiesOutputPath, entitiesCsCode);
 
-      string domainObjectsOutputPath = Path.Combine(
-        SchemaJsonDirectory,
-        "GeneratedDomainObjects.cs"
-      );
+      string domainObjectsOutputPath = GetOutputPath(DomainObjectsDirectory, "GeneratedDomainObjects.cs");
       string? domainObjectsCsCode = GenerateDomainObjectsCsCode(schemaRoot);
       if (domainObjectsCsCode == null) {
         if (File.Exists(domainObjectsOutputPath)) {
@@ -463,10 +516,7 @@ namespace SchemaEditor {
       SchemaRoot schemaRoot = LoadSchema();
       string contextName = SchemaName;
       string dbContextCode = GenerateDbContextCsCode(schemaRoot, contextName);
-      string outputPath = Path.Combine(
-        SchemaJsonDirectory,
-        $"{contextName}DbContext.cs"
-      );
+      string outputPath = GetOutputPath(DbContextDirectory, $"{contextName}DbContext.cs");
       File.WriteAllText(outputPath, dbContextCode);
     }
 
