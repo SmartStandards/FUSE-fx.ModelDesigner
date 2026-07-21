@@ -18,6 +18,7 @@ namespace SchemaEditor {
     public static string SchemaName { get; internal set; } = "MySchema";
     public static string EntitiesNamespace { get; internal set; } = "MySchema.PersistenceE";
     public static string DbContextNamespace { get; internal set; } = "MySchema.PersistenceD";
+    public static string DbContextName { get; internal set; } = "MySchemaDbContext";
     public static string EfDatastoreNamespace { get; internal set; } = "MySchema.PersistenceEfD";
     public static string DomainObjectsNamespace { get; internal set; } = "MySchema.PersistenceDo";
     public static string InterfaceDataStoreNamespace { get; internal set; } = "MySchema.PersistenceI";
@@ -69,6 +70,9 @@ namespace SchemaEditor {
         if (!string.IsNullOrWhiteSpace(generationSettings?.DbContextNamespace)) {
           DbContextNamespace = generationSettings.DbContextNamespace;
         }
+        if (!string.IsNullOrWhiteSpace(generationSettings?.DbContextName)) {
+          DbContextName = generationSettings.DbContextName;
+        }
         if (!string.IsNullOrWhiteSpace(generationSettings?.EfDatastoreNamespace)) {
           EfDatastoreNamespace = generationSettings.EfDatastoreNamespace;
         }
@@ -92,6 +96,7 @@ namespace SchemaEditor {
       public string? SchemaName { get; set; }
       public string? EntitiesNamespace { get; set; }
       public string? DbContextNamespace { get; set; }
+      public string? DbContextName { get; set; }
       public string? EfDatastoreNamespace { get; set; }
       public string? DomainObjectsNamespace { get; set; }
       public string? InterfaceDataStoreNamespace { get; set; }
@@ -351,6 +356,10 @@ namespace SchemaEditor {
       return DbContextNamespace;
     }
 
+    private static string GetDbContextName() {
+      return DbContextName;
+    }
+
     private static string GetEfDatastoreNamespace() {
       return EfDatastoreNamespace;
     }
@@ -484,7 +493,7 @@ namespace SchemaEditor {
       sb.AppendLine();
       sb.AppendLine($"namespace {GetEfDatastoreNamespace()} {{");
       sb.AppendLine($"  public class {contextName}EfDataStore");
-      sb.AppendLine($"    : EfDataStore<{contextName}DbContext>, I{contextName}DataStore {{");
+      sb.AppendLine($"    : EfDataStore<{GetDbContextName()}>, I{contextName}DataStore {{");
       sb.AppendLine();
       sb.AppendLine($"    public {contextName}EfDataStore(");
       sb.AppendLine("      IDbContextInstanceProvider contextInstanceProvider");
@@ -504,9 +513,9 @@ namespace SchemaEditor {
     }
 
     private static void GenerateDbContext(SchemaRoot schemaRoot) {
-      string contextName = SchemaName;
-      string dbContextCode = GenerateDbContextCsCode(schemaRoot, contextName);
-      string outputPath = GetOutputPath(DbContextDirectory, $"{contextName}DbContext.cs");
+      string dbContextName = GetDbContextName();
+      string dbContextCode = GenerateDbContextCsCode(schemaRoot, dbContextName);
+      string outputPath = GetOutputPath(DbContextDirectory, $"{dbContextName}.cs");
       File.WriteAllText(outputPath, dbContextCode);
     }
 
@@ -528,9 +537,9 @@ namespace SchemaEditor {
 
     internal static void GenerateDbContextFromJson() {
       SchemaRoot schemaRoot = LoadSchema();
-      string contextName = SchemaName;
-      string dbContextCode = GenerateDbContextCsCode(schemaRoot, contextName);
-      string outputPath = GetOutputPath(DbContextDirectory, $"{contextName}DbContext.cs");
+      string dbContextName = GetDbContextName();
+      string dbContextCode = GenerateDbContextCsCode(schemaRoot, dbContextName);
+      string outputPath = GetOutputPath(DbContextDirectory, $"{dbContextName}.cs");
       File.WriteAllText(outputPath, dbContextCode);
     }
 
@@ -719,7 +728,7 @@ namespace SchemaEditor {
       return sb.ToString();
     }
 
-    private static string GenerateDbContextCsCode(SchemaRoot schemaRoot, string contextName) {
+    private static string GenerateDbContextCsCode(SchemaRoot schemaRoot, string dbContextName) {
       var sb = new StringBuilder();
       var entityDict = schemaRoot.Entities.ToDictionary(e => e.Name);
 
@@ -731,11 +740,11 @@ namespace SchemaEditor {
       sb.AppendLine();
       sb.AppendLine($"namespace {GetDbContextNamespace()} {{");
       sb.AppendLine();
-      sb.AppendLine($"  public class {contextName}DbContext : DbContext {{");
+      sb.AppendLine($"  public class {dbContextName} : DbContext {{");
       sb.AppendLine();
 
       // Connection string field + property
-      sb.AppendLine($"    private static string _ConnectionString = @\"Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog={contextName};Integrated Security=True;\";");
+      sb.AppendLine($"    private static string _ConnectionString = @\"Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog={SchemaName};Integrated Security=True;\";");
       sb.AppendLine();
       sb.AppendLine("    public static string ConnectionString { set => _ConnectionString = value; }");
       sb.AppendLine();
@@ -749,7 +758,7 @@ namespace SchemaEditor {
 
       // Migrate
       sb.AppendLine($"    public static void Migrate() {{");
-      sb.AppendLine($"      using var ctx = new {contextName}DbContext();");
+      sb.AppendLine($"      using var ctx = new {dbContextName}();");
       sb.AppendLine("      ctx.Database.Migrate();");
       sb.AppendLine("    }");
       sb.AppendLine();
