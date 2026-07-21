@@ -824,6 +824,9 @@ namespace SchemaEditor {
             : $"\"{rel.ForeignKeyIndexName}\"";
 
         string withSide = rel.ForeignEntityIsMultiple ? ".WithMany()" : ".WithOne()";
+        string hasForeignKey = rel.ForeignEntityIsMultiple
+          ? $".HasForeignKey({fkExpr})"
+          : $".HasForeignKey<{rel.ForeignEntityName}>({fkExpr})";
         string deleteBehavior = rel.CascadeDelete ? "DeleteBehavior.Cascade" : "DeleteBehavior.Restrict";
         string isRequired = (!rel.PrimaryEntityIsOptional).ToString().ToLower();
 
@@ -832,7 +835,7 @@ namespace SchemaEditor {
         sb.AppendLine($"      modelBuilder.Entity<{rel.ForeignEntityName}>()");
         sb.AppendLine($"        .HasOne<{rel.PrimaryEntityName}>()");
         sb.AppendLine($"        {withSide}");
-        sb.AppendLine($"        .HasForeignKey({fkExpr})");
+        sb.AppendLine($"        {hasForeignKey}");
         sb.AppendLine($"        .IsRequired({isRequired})");
         sb.AppendLine($"        .OnDelete({deleteBehavior});");
       }
