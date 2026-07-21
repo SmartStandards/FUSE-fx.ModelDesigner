@@ -781,10 +781,13 @@ namespace SchemaEditor {
         sb.AppendLine();
         sb.AppendLine($"      modelBuilder.Entity<{entity.Name}>(entity => {{");
 
+        var primaryKeyFieldNames = new HashSet<string>(StringComparer.Ordinal);
+
         // Primary key
         if (!string.IsNullOrEmpty(entity.PrimaryKeyIndexName)) {
           var pkIndex = entity.Indices.FirstOrDefault(i => i.Name == entity.PrimaryKeyIndexName);
           if (pkIndex != null && pkIndex.MemberFieldNames.Length > 0) {
+            primaryKeyFieldNames.UnionWith(pkIndex.MemberFieldNames);
             if (pkIndex.MemberFieldNames.Length == 1) {
               sb.AppendLine($"        entity.HasKey(e => e.{pkIndex.MemberFieldNames[0]});");
             } else {
@@ -810,6 +813,11 @@ namespace SchemaEditor {
           }
           if (field.MaxLength > 0) {
             sb.AppendLine($"        entity.Property(e => e.{field.Name}).HasMaxLength({field.MaxLength});");
+          }
+          if (field.DbGeneratedIdentity) {
+            sb.AppendLine($"        entity.Property(e => e.{field.Name}).ValueGeneratedOnAdd().UseIdentityColumn();");
+          } else if (primaryKeyFieldNames.Contains(field.Name)) {
+            sb.AppendLine($"        entity.Property(e => e.{field.Name}).ValueGeneratedNever();");
           }
         }
 
