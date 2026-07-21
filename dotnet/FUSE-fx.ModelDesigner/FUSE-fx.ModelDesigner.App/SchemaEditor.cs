@@ -763,6 +763,10 @@ namespace SchemaEditor {
       sb.AppendLine();
       sb.AppendLine("    protected override void OnModelCreating(ModelBuilder modelBuilder) {");
 
+      if (!string.IsNullOrWhiteSpace(SchemaName)) {
+        sb.AppendLine($"      modelBuilder.HasDefaultSchema(\"{SchemaName}\");");
+      }
+
       // Per-entity configuration
       foreach (var entity in schemaRoot.Entities) {
         sb.AppendLine();
