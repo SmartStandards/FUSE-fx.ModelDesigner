@@ -810,6 +810,8 @@ namespace SchemaEditor {
         foreach (var field in entity.Fields) {
           if (field.Required) {
             sb.AppendLine($"        entity.Property(e => e.{field.Name}).IsRequired();");
+          } else {
+            sb.AppendLine($"        entity.Property(e => e.{field.Name}).IsRequired(false);");
           }
           if (field.MaxLength > 0) {
             sb.AppendLine($"        entity.Property(e => e.{field.Name}).HasMaxLength({field.MaxLength});");
