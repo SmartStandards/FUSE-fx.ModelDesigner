@@ -23,6 +23,8 @@ namespace SchemaEditor {
     public static string DomainObjectsNamespace { get; internal set; } = "MySchema.PersistenceDo";
     public static string InterfaceDataStoreNamespace { get; internal set; } = "MySchema.PersistenceI";
     public static string WebApiBaseUrl { get; internal set; } = "http://127.0.0.1:5008/";
+    public static bool GenerateDomainObjectSelectors { get; internal set; }
+    public static bool GenerateDomainObjectCopyMethods { get; internal set; }
 
     static SchemaEditorService() {
       LoadGenerationSettings();
@@ -82,6 +84,8 @@ namespace SchemaEditor {
         if (!string.IsNullOrWhiteSpace(generationSettings?.InterfaceDataStoreNamespace)) {
           InterfaceDataStoreNamespace = generationSettings.InterfaceDataStoreNamespace;
         }
+        GenerateDomainObjectSelectors = generationSettings?.GenerateDomainObjectSelectors ?? GenerateDomainObjectSelectors;
+        GenerateDomainObjectCopyMethods = generationSettings?.GenerateDomainObjectCopyMethods ?? GenerateDomainObjectCopyMethods;
       } catch (JsonException) {
       }
     }
@@ -100,6 +104,8 @@ namespace SchemaEditor {
       public string? EfDatastoreNamespace { get; set; }
       public string? DomainObjectsNamespace { get; set; }
       public string? InterfaceDataStoreNamespace { get; set; }
+      public bool? GenerateDomainObjectSelectors { get; set; }
+      public bool? GenerateDomainObjectCopyMethods { get; set; }
     }
 
     internal static string GetSchemaJsonFilePath() {
@@ -551,8 +557,12 @@ namespace SchemaEditor {
       sb.AppendLine("using System;");
       sb.AppendLine("using System.Data.ModelDescription;");
       sb.AppendLine("using System.ComponentModel.DataAnnotations;");
-      sb.AppendLine("using System.Linq.Expressions;");
-      if (schemaRoot.Entities.Any(HasDomainObject) && GetDomainObjectsNamespace() != GetEntitiesNamespace()) {
+      if (GenerateDomainObjectSelectors) {
+        sb.AppendLine("using System.Linq.Expressions;");
+      }
+      if ((GenerateDomainObjectSelectors || GenerateDomainObjectCopyMethods)
+        && schemaRoot.Entities.Any(HasDomainObject)
+        && GetDomainObjectsNamespace() != GetEntitiesNamespace()) {
         sb.AppendLine($"using {GetDomainObjectsNamespace()};");
       }
       sb.AppendLine();
@@ -627,44 +637,49 @@ namespace SchemaEditor {
           string copyContentToDeclaration = hasInheritedDomainObject
             ? $"public override void CopyContentTo({domainObjectName} target)"
             : $"public virtual void CopyContentTo({domainObjectName} target)";
-          var allFields = GetAllFields(entity, entityLookup).ToArray();
-          var copyFields = GetDomainObjectFields(entity, entityLookup).ToArray();
+          if (GenerateDomainObjectSelectors) {
+            var allFields = GetAllFields(entity, entityLookup).ToArray();
 
-          sb.AppendLine($"    public static Expression<Func<{domainObjectName}, {entity.Name}>> {entity.Name}Selector = (({domainObjectName} src) => new {entity.Name} {{");
-          foreach (var field in allFields) {
-            sb.AppendLine($"      {field.Name} = src.{field.Name},");
-          }
-          sb.AppendLine("    });");
-          sb.AppendLine();
+            sb.AppendLine($"    public static Expression<Func<{domainObjectName}, {entity.Name}>> {entity.Name}Selector = (({domainObjectName} src) => new {entity.Name} {{");
+            foreach (var field in allFields) {
+              sb.AppendLine($"      {field.Name} = src.{field.Name},");
+            }
+            sb.AppendLine("    });");
+            sb.AppendLine();
 
-          sb.AppendLine($"    public static Expression<Func<{entity.Name}, {domainObjectName}>> {domainObjectName}Selector = (({entity.Name} src) => new {domainObjectName} {{");
-          foreach (var field in allFields) {
-            sb.AppendLine($"      {field.Name} = src.{field.Name},");
+            sb.AppendLine($"    public static Expression<Func<{entity.Name}, {domainObjectName}>> {domainObjectName}Selector = (({entity.Name} src) => new {domainObjectName} {{");
+            foreach (var field in allFields) {
+              sb.AppendLine($"      {field.Name} = src.{field.Name},");
+            }
+            sb.AppendLine("    });");
+            sb.AppendLine();
           }
-          sb.AppendLine("    });");
-          sb.AppendLine();
 
-          sb.AppendLine($"    {copyContentFromDeclaration} {{");
-          sb.AppendLine("      ArgumentNullException.ThrowIfNull(src);");
-          if (hasInheritedDomainObject) {
-            sb.AppendLine("      base.CopyContentFrom(src);");
-          }
-          foreach (var field in copyFields) {
-            sb.AppendLine($"      {field.Name} = src.{field.Name};");
-          }
-          sb.AppendLine("    }");
-          sb.AppendLine();
+          if (GenerateDomainObjectCopyMethods) {
+            var copyFields = GetDomainObjectFields(entity, entityLookup).ToArray();
 
-          sb.AppendLine($"    {copyContentToDeclaration} {{");
-          sb.AppendLine("      ArgumentNullException.ThrowIfNull(target);");
-          if (hasInheritedDomainObject) {
-            sb.AppendLine("      base.CopyContentTo(target);");
+            sb.AppendLine($"    {copyContentFromDeclaration} {{");
+            sb.AppendLine("      ArgumentNullException.ThrowIfNull(src);");
+            if (hasInheritedDomainObject) {
+              sb.AppendLine("      base.CopyContentFrom(src);");
+            }
+            foreach (var field in copyFields) {
+              sb.AppendLine($"      {field.Name} = src.{field.Name};");
+            }
+            sb.AppendLine("    }");
+            sb.AppendLine();
+
+            sb.AppendLine($"    {copyContentToDeclaration} {{");
+            sb.AppendLine("      ArgumentNullException.ThrowIfNull(target);");
+            if (hasInheritedDomainObject) {
+              sb.AppendLine("      base.CopyContentTo(target);");
+            }
+            foreach (var field in copyFields) {
+              sb.AppendLine($"      target.{field.Name} = {field.Name};");
+            }
+            sb.AppendLine("    }");
+            sb.AppendLine();
           }
-          foreach (var field in copyFields) {
-            sb.AppendLine($"      target.{field.Name} = {field.Name};");
-          }
-          sb.AppendLine("    }");
-          sb.AppendLine();
         }
 
         sb.AppendLine("  }");
