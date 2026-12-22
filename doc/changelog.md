@@ -6,7 +6,10 @@
 
 ## Upcoming Changes
 
-*(none)*
+ - New Feature: library `FUSE-fx.ModelDesigner.Core` with the model logic of the app (`ModelDesignerService`, `ModelDesignerSettings` incl. `FromFile` for `GenerationSettings.json`); the WinForms app uses it, the generated code stays the same
+ - New Feature: option `DataStoreKind.InMemory`: instead of DbContext and EfDataStore the generation writes `{Schema}InMemoryDataStore` on `InMemoryDataStore` of FUSE-fx.RepositoryContract (no database)
+ - New Feature: hosting in an ASP.NET Core application: `services.AddModelDesigner(settings)` and `app.UseModelDesigner(options)` (frontend below a path, interface `api/model`, `api/generate-code`, `api/model-from-code`; only for this machine, changes need the header `X-ModelDesigner`)
+ - New Feature: the frontend loads, saves (with versions) and generates through that interface when it does not run in WebView2; bar with file, kind of the data store and the generation; the build runs below any path (no `<base href="/">`, `homepage: "."`)
 
 
 

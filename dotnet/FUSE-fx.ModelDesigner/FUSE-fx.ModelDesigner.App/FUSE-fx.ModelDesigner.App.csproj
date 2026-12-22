@@ -44,6 +44,7 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\FUSE-fx.ModelDesigner.WebApi\FUSE-fx.ModelDesigner.WebApi.csproj" />
+	  <ProjectReference Include="..\FUSE-fx.ModelDesigner.Core\FUSE-fx.ModelDesigner.Core.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
